@@ -1,0 +1,4 @@
+permissions:
+  contents: read      # Baca konten repo
+  pages: write        # Menulis ke Pages
+  id-token: write     # Untuk autentikasi
