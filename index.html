@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#163b2b" />
+  <title>LeseWelt 3D - Virtual Map CTL</title>
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="LeseWelt 3D Canvas"></canvas>
+
+  <div id="errorScreen" class="screen hidden">
+    <div class="panel big center">
+      <h1>Game belum bisa dimuat</h1>
+      <p id="errorText">Terjadi masalah.</p>
+      <p class="small">Pastikan internet aktif karena Three.js dimuat dari CDN. Jalankan lewat local server untuk hasil paling stabil.</p>
+    </div>
+  </div>
+
+  <div id="loadingScreen" class="screen visible">
+    <div class="panel big center">
+      <div class="logo">LeseWelt 3D</div>
+      <h1>Memuat Virtual Map...</h1>
+      <div class="loading"><span id="loadingFill"></span></div>
+      <p id="loadingText">Menyiapkan dunia 3D...</p>
+    </div>
+  </div>
+
+  <div id="mainMenu" class="screen hidden menu-bg">
+    <div class="panel hero-card">
+      <p class="eyebrow">Media Permainan Virtual Map Berbasis CTL</p>
+      <h1>LeseWelt 3D: Wohnung & Schule</h1>
+      <p class="lead">Jelajahi kota kecil modern, temukan lokasi berdasarkan teks deskriptif Bahasa Jerman, lalu jawab kuis Leseverstehen.</p>
+      <div class="menu-grid">
+        <button id="startBtn" class="primary">Mulai Game Baru</button>
+        <button id="continueBtn">Lanjutkan Save</button>
+        <button id="howToBtn">Kontrol & Petunjuk</button>
+        <button id="competencyBtn">Dasar Skripsi</button>
+        <button id="githubBtn">GitHub Setup</button>
+        <button id="resetBtn" class="danger">Reset Progress</button>
+      </div>
+      <div class="control-strip">
+        <span>WASD / Arrow = Jalan</span>
+        <span>Mouse Drag = Putar kamera 360°</span>
+        <span>Scroll = Zoom</span>
+        <span>E = Interaksi</span>
+      </div>
+    </div>
+  </div>
+
+  <main id="hud" class="hud hidden">
+    <section class="top-left card">
+      <div class="stat-row"><strong>Skor</strong><span id="scoreText">0</span></div>
+      <div class="stat-row"><strong>Level</strong><span id="levelText">1</span></div>
+      <div class="stat-row"><strong>Kosakata</strong><span id="vocabText">0/0</span></div>
+      <div class="stat-row"><strong>Zona</strong><span id="zoneText">Startplatz</span></div>
+    </section>
+
+    <section class="quest-box card">
+      <div class="quest-top"><span id="questPhase">Modeling</span><span id="questIndexText">1/1</span></div>
+      <h2 id="questTitle">Quest</h2>
+      <p id="questDescription">...</p>
+      <p id="questHint" class="hint">...</p>
+      <div class="progress"><span id="questProgressFill"></span></div>
+    </section>
+
+    <section class="top-right card clock-box">
+      <span id="clockText">07:00</span>
+      <small id="dayText">Tag 1</small>
+    </section>
+
+    <section class="mini-map card">
+      <canvas id="miniMapCanvas" width="220" height="220"></canvas>
+      <small>Mini Map</small>
+    </section>
+
+    <div id="targetMarker" class="target-marker hidden">◆</div>
+    <div id="interactionPrompt" class="interaction hidden">Tekan <b>E</b> untuk interaksi</div>
+
+    <section class="bottom-actions">
+      <button id="journalBtn">Jurnal CTL</button>
+      <button id="mapBtn">Pusatkan Kamera</button>
+      <button id="settingsBtn">Pengaturan</button>
+      <button id="fullscreenBtn">Fullscreen</button>
+    </section>
+
+    <section class="debug-card card">
+      <div>Input: <span id="inputDebug">-</span></div>
+      <div>Posisi: <span id="positionDebug">0, 0</span></div>
+    </section>
+  </main>
+
+  <div id="dialogueBox" class="dialogue hidden">
+    <div class="portrait">L</div>
+    <div class="dialogue-content">
+      <div class="dialogue-head"><strong id="dialogueName">Lukas</strong><span id="dialogueRole">Mentor</span></div>
+      <p id="dialogueText">Hallo!</p>
+      <div id="dialogueActions" class="dialogue-actions"></div>
+    </div>
+  </div>
+
+  <div id="readingModal" class="modal hidden">
+    <div class="modal-card wide">
+      <button class="close" data-close="readingModal">×</button>
+      <p id="readingTag" class="eyebrow">Leseverstehen</p>
+      <h2 id="readingTitle">Teks Deskriptif</h2>
+      <div class="reading-layout">
+        <article id="readingText" class="reading-text"></article>
+        <aside>
+          <div id="readingVisual" class="reading-visual"></div>
+          <h3>Kosakata Bantu</h3>
+          <ul id="readingVocab"></ul>
+        </aside>
+      </div>
+      <button id="startQuizBtn" class="primary">Mulai Kuis</button>
+    </div>
+  </div>
+
+  <div id="quizModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="close" data-close="quizModal">×</button>
+      <p id="quizProgress" class="eyebrow">Pertanyaan 1</p>
+      <h2 id="quizTitle">Kuis</h2>
+      <p id="quizQuestion" class="quiz-question">...</p>
+      <div id="quizOptions" class="quiz-options"></div>
+      <p id="quizFeedback" class="feedback"></p>
+    </div>
+  </div>
+
+  <div id="journalModal" class="modal hidden">
+    <div class="modal-card wide">
+      <button class="close" data-close="journalModal">×</button>
+      <p class="eyebrow">Reflection & Authentic Assessment</p>
+      <h2>Jurnal CTL</h2>
+      <div class="two-col">
+        <section>
+          <h3>Catatan Progres</h3>
+          <div id="journalEntries" class="journal-list"></div>
+        </section>
+        <section>
+          <h3>Kartu Kosakata</h3>
+          <div id="vocabCards" class="vocab-grid"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="helpModal" class="modal hidden">
+    <div class="modal-card wide">
+      <button class="close" data-close="helpModal">×</button>
+      <h2>Kontrol Game</h2>
+      <div class="docs-grid">
+        <div><b>WASD / Arrow</b><span>Gerakkan karakter. Input dipasang ke window agar tidak stuck.</span></div>
+        <div><b>Mouse Drag</b><span>Putar kamera mengelilingi karakter 360 derajat.</span></div>
+        <div><b>Scroll</b><span>Zoom kamera masuk/keluar.</span></div>
+        <div><b>E</b><span>Interaksi dengan Lukas, bangunan, kartu kosakata, dan titik misi.</span></div>
+        <div><b>Shift</b><span>Lari.</span></div>
+        <div><b>R</b><span>Pusatkan kamera di belakang karakter.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="competencyModal" class="modal hidden">
+    <div class="modal-card wide">
+      <button class="close" data-close="competencyModal">×</button>
+      <p class="eyebrow">Dasar Penelitian</p>
+      <h2>Rancangan Sesuai Skripsi</h2>
+      <p>Game ini mengembangkan media permainan Virtual Map untuk membantu siswa membaca teks deskriptif Bahasa Jerman melalui visualisasi lokasi, eksplorasi, dan kuis pemahaman.</p>
+      <ul>
+        <li><b>Modeling:</b> Lukas memberi contoh membaca petunjuk spasial.</li>
+        <li><b>Inquiry:</b> siswa mencari lokasi berdasarkan kalimat Bahasa Jerman.</li>
+        <li><b>Constructivism:</b> siswa membangun pemahaman dari visual, teks, dan aksi.</li>
+        <li><b>Reflection:</b> progres tersimpan dalam jurnal belajar.</li>
+        <li><b>Authentic Assessment:</b> skor, kuis, dan riwayat misi menjadi bukti proses.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="githubModal" class="modal hidden">
+    <div class="modal-card wide">
+      <button class="close" data-close="githubModal">×</button>
+      <p class="eyebrow">Repo Ready</p>
+      <h2>GitHub Pull & Push</h2>
+      <p>Project ini sudah disiapkan sebagai repository Git. Setelah kamu membuat repo kosong di GitHub, jalankan:</p>
+      <pre><code>git remote set-url origin https://github.com/USERNAME/lesewelt-3d.git
+git push -u origin main</code></pre>
+      <p>Setelah itu cukup pakai:</p>
+      <pre><code>git pull
+git add .
+git commit -m "update game"
+git push</code></pre>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="close" data-close="settingsModal">×</button>
+      <h2>Pengaturan Stabilitas</h2>
+      <label class="toggle"><input type="checkbox" id="shadowToggle" checked /> Bayangan</label>
+      <label class="toggle"><input type="checkbox" id="smoothCameraToggle" checked /> Kamera smooth</label>
+      <label class="toggle"><input type="checkbox" id="autoRunToggle" /> Selalu lari</label>
+      <label>Jarak kamera <input id="cameraDistanceRange" type="range" min="12" max="45" value="24" /></label>
+      <label>Kualitas
+        <select id="qualitySelect">
+          <option value="low">Low - paling stabil</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div id="mobileControls" class="mobile-controls hidden">
+    <div id="joystick" class="joystick"><span id="joystickKnob"></span></div>
+    <button id="mobileInteract" class="mobile-interact">E</button>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="src/data.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>

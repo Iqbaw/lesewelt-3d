@@ -1,0 +1,14 @@
+{
+  "name": "lesewelt-3d-github-pro",
+  "version": "4.0.0",
+  "description": "LeseWelt 3D Virtual Map CTL learning game for German descriptive text reading comprehension.",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 8080",
+    "preview": "vite preview --host 0.0.0.0 --port 8080",
+    "check": "node --check src/game.js && node --check src/data.js"
+  },
+  "devDependencies": {
+    "vite": "latest"
+  }
+}
